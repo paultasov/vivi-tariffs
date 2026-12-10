@@ -1,0 +1,9 @@
+:root {
+  --kit-accent: #ff5c46;
+  --kit-accent-hover: #e55440;
+  --kit-accent-content: #ffffff;
+  --kit-background: #faf7f5;
+  --kit-ink: #1f1817;
+  --kit-radius-button: 999px;
+  --kit-font-family: "Roboto Flex";
+}

@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.temp/
+playwright-report/
+test-results/
+coverage/
+.DS_Store
+design/
+.agents/
+.aws/
+.codex/
