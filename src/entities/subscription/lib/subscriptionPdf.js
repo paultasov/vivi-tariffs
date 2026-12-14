@@ -40,7 +40,9 @@ export function createSubscriptionDocument(total, months) {
       `Подписка за ${periodName}${total.discount ? `, со скидкой ${total.discount}%` : ''}`,
       rub(total.period),
     ],
-    ['Разовые услуги', rub(total.once)],
+    ...(!total.trialDays || total.once > 0
+      ? [['Разовые услуги', rub(total.once)]]
+      : []),
     ...(total.savings ? [['Экономия за период', rub(total.savings)]] : []),
   ];
   return {
@@ -82,6 +84,15 @@ export function createSubscriptionDocument(total, months) {
             },
           ]
         : []),
+      ...(total.trialDays
+        ? [
+            {
+              text: '14 дней бесплатно. Указанная стоимость действует после пробного периода.',
+              style: 'muted',
+              margin: [0, 8, 0, 0],
+            },
+          ]
+        : []),
       ...section('Ваша подписка · в месяц, до скидки', recurring),
       ...(oneTime.length ? section('Разовые услуги', oneTime) : []),
       {
@@ -100,7 +111,11 @@ export function createSubscriptionDocument(total, months) {
           },
           {
             columns: [
-              { text: 'К оплате', fontSize: 16, margin: [0, 6, 0, 0] },
+              {
+                text: total.trialDays ? 'После пробного периода' : 'К оплате',
+                fontSize: 16,
+                margin: [0, 6, 0, 0],
+              },
               {
                 text: rub(total.payNow),
                 alignment: 'right',

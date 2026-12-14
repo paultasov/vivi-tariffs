@@ -7,10 +7,14 @@ const amount = (value) =>
     `${value.toLocaleString('ru-RU').replaceAll('\u00a0', '\\s')}\\s₽`,
   );
 
+test.beforeEach(async ({ page }) => {
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Вариант 1 · Архив' }).click();
+});
+
 test('собрать подписку и проверить сумму в диалоге', async ({ page }) => {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto('./');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'Ваша практика.Ваша подписка.',
   );
@@ -39,7 +43,6 @@ test('собрать подписку и проверить сумму в диа
 });
 
 test('адаптивная страница, FAQ и клавиатура диалога', async ({ page }) => {
-  await page.goto('./');
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -70,7 +73,6 @@ test('адаптивная страница, FAQ и клавиатура диа�
 test('диалог не закрывается от клика по внутреннему отступу', async ({
   page,
 }) => {
-  await page.goto('./');
   await page.getByRole('checkbox', { name: /Ринопластика/ }).check();
   await page
     .getByRole('button', { name: 'Посмотреть состав и стоимость' })
@@ -85,7 +87,6 @@ test('диалог не закрывается от клика по внутре
 test('ни одно направление не навязано, типы операций входят в группу', async ({
   page,
 }) => {
-  await page.goto('./');
   const section = page.getByRole('region', { name: 'Выбор направлений' });
   const choices = section.getByRole('checkbox');
   await expect(choices).toHaveCount(6);
@@ -117,7 +118,6 @@ test('ни одно направление не навязано, типы оп�
 test('все разовые услуги входят в итог, попап и анимированные суммы', async ({
   page,
 }) => {
-  await page.goto('./');
   await page.getByRole('checkbox', { name: /Ринопластика/ }).check();
   await page.getByRole('checkbox', { name: /Маммопластика/ }).check();
   await page
@@ -172,7 +172,6 @@ test('все разовые услуги входят в итог, попап и
 test('скачать PDF с кириллицей, всеми услугами и актуальной суммой', async ({
   page,
 }) => {
-  await page.goto('./');
   await page.getByRole('checkbox', { name: /Ринопластика/ }).check();
   for (const name of [
     /Первичная настройка/,
@@ -227,4 +226,81 @@ test('скачать PDF с кириллицей, всеми услугами и
   expect(updated).not.toContain('Обучение команды');
   expect(updated).not.toContain('Скидка 25%');
   expect(updated).toContain('41 400');
+});
+
+test('новая модель: пробный период, два тарифа, команда и сохранение архива', async ({
+  page,
+}) => {
+  await page.getByRole('button', { name: 'Вариант 2 · Простой старт' }).click();
+  await expect(
+    page.getByText('14 дней бесплатного доступа к платформе.'),
+  ).toBeVisible();
+  await expect(page.getByText(/Ваши данные можно скачать —/)).toBeVisible();
+  await expect(page.getByTestId('monthly-price')).toHaveText(amount(4900));
+  await page.getByRole('button', { name: /С командой/ }).click();
+  await expect(page.getByTestId('monthly-price')).toHaveText(amount(7900));
+  await page
+    .getByRole('button', {
+      name: 'Увеличить количество · Дополнительный сотрудник',
+    })
+    .click();
+  await page
+    .getByRole('button', {
+      name: 'Увеличить количество · Дополнительный сотрудник',
+    })
+    .click();
+  await expect(page.getByTestId('pay-now')).toHaveText(amount(10900));
+  await page
+    .getByRole('button', { name: 'Посмотреть состав и стоимость' })
+    .click();
+  await expect(page.getByRole('dialog')).toContainText(
+    'Хирург, ассистент и менеджер',
+  );
+  await expect(page.getByRole('dialog')).toContainText(
+    'Дополнительный сотрудник × 2',
+  );
+  await expect(page.getByRole('dialog')).toContainText(
+    'После 14 бесплатных дней',
+  );
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Вариант 1 · Архив' }).click();
+  await expect(page.getByTestId('monthly-price')).toHaveText(amount(8900));
+  await page.getByRole('checkbox', { name: /Маммопластика/ }).check();
+  await page.getByRole('button', { name: 'Вариант 2 · Простой старт' }).click();
+  await expect(page.getByTestId('monthly-price')).toHaveText(amount(10900));
+  await page.getByRole('button', { name: 'Вариант 1 · Архив' }).click();
+  await expect(
+    page.getByRole('checkbox', { name: /Маммопластика/ }),
+  ).toBeChecked();
+});
+
+test('промокод раскрывается у итога и не меняет цену без проверки', async ({
+  page,
+}) => {
+  await page.getByRole('button', { name: 'Вариант 2 · Простой старт' }).click();
+  await page
+    .getByRole('button', { name: 'Посмотреть состав и стоимость' })
+    .click();
+  const dialog = page.getByRole('dialog');
+  const footer = dialog.locator('.dialog-footer');
+  const price = await footer.locator('.dialog-total strong').innerText();
+  await expect(dialog.getByRole('textbox', { name: 'Промокод' })).toHaveCount(
+    0,
+  );
+  await footer.getByRole('button', { name: 'Есть промокод?' }).click();
+  const input = footer.getByRole('textbox', { name: 'Промокод' });
+  await expect(input).toBeInViewport();
+  await expect(
+    footer.getByRole('button', { name: 'Применить' }),
+  ).toBeDisabled();
+  await input.fill('PARTNER');
+  await footer.getByRole('button', { name: 'Применить' }).click();
+  await expect(footer.getByRole('status')).toContainText(
+    'будет проверен при оформлении',
+  );
+  await expect(footer.locator('.dialog-total strong')).toHaveText(price);
+  await input.fill('OTHER');
+  await expect(footer.getByRole('status')).toHaveCount(0);
+  await footer.getByRole('button', { name: 'Скрыть промокод' }).click();
+  await expect(input).toHaveCount(0);
 });

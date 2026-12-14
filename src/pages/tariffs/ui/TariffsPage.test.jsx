@@ -8,7 +8,7 @@ const rub = (value) =>
 describe('Конструктор тарифов', () => {
   it('пересчитывает состав, скидку и сбрасывает настройки', async () => {
     const user = userEvent.setup();
-    render(<TariffsPage />);
+    render(<TariffsPage initialVersion="archive" />);
     expect(screen.getByTestId('monthly-price')).toHaveTextContent(rub(8900));
     const directionChoices = within(
       screen.getByRole('region', { name: 'Выбор направлений' }),
@@ -38,7 +38,7 @@ describe('Конструктор тарифов', () => {
 
   it('позволяет начать с любого направления и продолжить только после выбора', async () => {
     const user = userEvent.setup();
-    render(<TariffsPage />);
+    render(<TariffsPage initialVersion="archive" />);
     const submit = screen.getByRole('button', {
       name: 'Посмотреть состав и стоимость',
     });
@@ -66,7 +66,7 @@ describe('Конструктор тарифов', () => {
 
   it('учитывает AI-помощника и фотоинструменты ежемесячно, а настройку разово', async () => {
     const user = userEvent.setup();
-    render(<TariffsPage />);
+    render(<TariffsPage initialVersion="archive" />);
     await user.click(screen.getByRole('checkbox', { name: /Ринопластика/ }));
     await user.click(
       screen.getByRole('checkbox', { name: /Первичная настройка/ }),
@@ -95,7 +95,7 @@ describe('Конструктор тарифов', () => {
 
   it('добавляет все разовые услуги и удаляет их из итога без изменения месячной цены', async () => {
     const user = userEvent.setup();
-    render(<TariffsPage />);
+    render(<TariffsPage initialVersion="archive" />);
     await user.click(screen.getByRole('checkbox', { name: /Ринопластика/ }));
     await user.click(screen.getByRole('button', { name: /Год/ }));
     for (const [name, once, payNow] of [

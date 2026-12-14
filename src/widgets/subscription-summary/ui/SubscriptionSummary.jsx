@@ -3,7 +3,15 @@ import { rub } from '../../../shared/lib/format';
 import { Icon } from '../../../shared/ui/Icon';
 import { AnimatedPrice } from '../../../shared/ui/AnimatedPrice';
 
-export function SubscriptionSummary({ state, total, dispatch, onRequest }) {
+export function SubscriptionSummary({
+  state,
+  total,
+  dispatch,
+  onRequest,
+  requiresDirection = true,
+  afterTrial = false,
+}) {
+  const needsDirection = requiresDirection && !state.directions.length;
   const periodName = periods
     .find((period) => period.months === state.months)
     .name.toLowerCase();
@@ -102,31 +110,39 @@ export function SubscriptionSummary({ state, total, dispatch, onRequest }) {
         </div>
       </div>
       <div className="payment" aria-live="polite" aria-atomic="true">
-        <p>
-          <span>Разовые услуги</span>
-          <b>
-            <AnimatedPrice value={total.once} testId="once-price" />
-          </b>
-        </p>
+        {!afterTrial && (
+          <p>
+            <span>Разовые услуги</span>
+            <b>
+              <AnimatedPrice value={total.once} testId="once-price" />
+            </b>
+          </p>
+        )}
         <p className="pay-now">
-          <span>К оплате сейчас</span>
+          <span>
+            {afterTrial ? 'После пробного периода' : 'К оплате сейчас'}
+          </span>
           <strong>
             <AnimatedPrice value={total.payNow} testId="pay-now" />
           </strong>
         </p>
-        <small>За выбранный период, с учётом разовых покупок</small>
+        <small>
+          {afterTrial
+            ? '14 дней бесплатно. Затем — оплата выбранного периода.'
+            : 'За выбранный период, с учётом разовых покупок'}
+        </small>
       </div>
       <button
         className="primary"
-        disabled={!state.directions.length}
+        disabled={needsDirection}
         aria-describedby={
-          !state.directions.length ? 'direction-selection-note' : undefined
+          needsDirection ? 'direction-selection-note' : undefined
         }
         onClick={() => onRequest('subscription')}
       >
         Посмотреть состав и стоимость
       </button>
-      {!state.directions.length && (
+      {needsDirection && (
         <p id="direction-selection-note" className="selection-note">
           <a href="#directions">Выберите хотя бы одно направление</a>, чтобы
           продолжить. Оно уже входит в стоимость.

@@ -1,5 +1,11 @@
 export function Icon({ name, size = 20, ...props }) {
   const paths = {
+    person: (
+      <>
+        <circle cx="12" cy="8" r="3" />
+        <path d="M6 21v-3a6 6 0 0 1 12 0v3" />
+      </>
+    ),
     download: (
       <>
         <path d="M12 3v12m-5-5 5 5 5-5" />
