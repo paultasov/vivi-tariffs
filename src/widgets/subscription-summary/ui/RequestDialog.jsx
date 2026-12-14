@@ -4,10 +4,19 @@ import { downloadSubscriptionPdf } from '../../../features/export-subscription';
 import { Icon } from '../../../shared/ui/Icon';
 import { rub } from '../../../shared/lib/format';
 
-export function RequestDialog({ request, onClose, total, months }) {
+export function RequestDialog({
+  request,
+  onClose,
+  total,
+  months,
+  afterTrial = false,
+}) {
   const dialogRef = useRef(null);
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState('');
+  const [promoOpen, setPromoOpen] = useState(false);
+  const [promoCode, setPromoCode] = useState('');
+  const [promoSubmitted, setPromoSubmitted] = useState(false);
   const bodyRef = useRef(null);
   const periodName = periods
     .find((period) => period.months === months)
@@ -42,7 +51,7 @@ export function RequestDialog({ request, onClose, total, months }) {
     if (event.key !== 'Tab') return;
     const controls = [
       ...event.currentTarget.querySelectorAll(
-        'button:not([disabled]), a[href], [tabindex="0"]',
+        'button:not([disabled]), input:not([disabled]), a[href], [tabindex="0"]',
       ),
     ];
     const first = controls[0];
@@ -91,7 +100,11 @@ export function RequestDialog({ request, onClose, total, months }) {
           <Icon name="close" />
         </button>
         <h2 id="dialog-title">Состав и стоимость подписки</h2>
-        <p>Всё, что вы выбрали для своей практики.</p>
+        <p>
+          {afterTrial
+            ? '14 дней бесплатно. Ниже — состав и стоимость после пробного периода.'
+            : 'Всё, что вы выбрали для своей практики.'}
+        </p>
         <div className="dialog-period">
           <span>Оплата за {periodName}</span>
           <b>{rub(total.effective)} / мес.</b>
@@ -166,8 +179,56 @@ export function RequestDialog({ request, onClose, total, months }) {
           )}
         </div>
         <div className="dialog-total">
-          <span>К оплате</span>
+          <span>{afterTrial ? 'После 14 бесплатных дней' : 'К оплате'}</span>
           <strong>{rub(total.payNow)}</strong>
+        </div>
+        <div className="dialog-promo">
+          <button
+            className="promo-toggle"
+            aria-expanded={promoOpen}
+            aria-controls="promo-form"
+            onClick={() => setPromoOpen(!promoOpen)}
+          >
+            {promoOpen ? 'Скрыть промокод' : 'Есть промокод?'}
+          </button>
+          {promoOpen && (
+            <form
+              id="promo-form"
+              className="promo-form"
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (promoCode.trim()) setPromoSubmitted(true);
+              }}
+            >
+              <label htmlFor="promo-code">Промокод</label>
+              <div className="promo-controls">
+                <input
+                  id="promo-code"
+                  name="promoCode"
+                  value={promoCode}
+                  onChange={(event) => {
+                    setPromoCode(event.target.value);
+                    setPromoSubmitted(false);
+                  }}
+                  placeholder="Введите код"
+                  autoComplete="off"
+                  autoCapitalize="characters"
+                  spellCheck={false}
+                  maxLength={64}
+                  required
+                  aria-describedby={promoSubmitted ? 'promo-status' : undefined}
+                />
+                <button type="submit" disabled={!promoCode.trim()}>
+                  Применить
+                </button>
+              </div>
+              {promoSubmitted && (
+                <p id="promo-status" role="status">
+                  Промокод будет проверен при оформлении подписки.
+                </p>
+              )}
+            </form>
+          )}
         </div>
         {exportError && (
           <p className="pdf-error" role="alert">

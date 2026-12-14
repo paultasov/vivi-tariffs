@@ -1,5 +1,13 @@
 import { useReducer, useState } from 'react';
-import { calculateSubscription } from '../../../entities/subscription';
+import {
+  calculatePlan,
+  calculateSubscription,
+} from '../../../entities/subscription';
+import {
+  PlanSelector,
+  createPlanState,
+  planReducer,
+} from '../../../features/choose-plan';
 import {
   createInitialState,
   subscriptionReducer,
@@ -30,14 +38,42 @@ const questions = [
   ],
 ];
 
-export function TariffsPage() {
+const newQuestions = [
+  [
+    'Как работает пробный период?',
+    'Первые 14 дней можно пользоваться платформой бесплатно. После пробного периода выберите подписку, чтобы продолжить работу. Стоимость тарифов показана заранее.',
+  ],
+  [
+    'Что будет с моими данными?',
+    'Ваши данные можно скачать, в том числе если вы решите не продолжать подписку. Возможность выгрузки сохраняется после окончания пробного периода.',
+  ],
+  [
+    'Кто входит в тариф с командой?',
+    'Три человека: хирург, ассистент и менеджер. Любой дополнительный сотрудник — 1 500 ₽ в месяц. Его роль хирург выбирает самостоятельно.',
+  ],
+  [
+    'Нужно ли доплачивать за направления?',
+    'В новой модели направления вашей практики входят в тариф. Доплачивать за каждое направление не нужно. В обоих тарифах также включены 50 ГБ хранилища.',
+  ],
+];
+
+export function TariffsPage({ initialVersion = 'new' }) {
+  const [version, setVersion] = useState(initialVersion);
+  const [planState, planDispatch] = useReducer(
+    planReducer,
+    undefined,
+    createPlanState,
+  );
+  const isNew = version === 'new';
   const [state, dispatch] = useReducer(
     subscriptionReducer,
     undefined,
     createInitialState,
   );
   const [request, setRequest] = useState(null);
-  const total = calculateSubscription(state);
+  const activeState = isNew ? planState : state;
+  const activeDispatch = isNew ? planDispatch : dispatch;
+  const total = isNew ? calculatePlan(planState) : calculateSubscription(state);
   return (
     <>
       <a className="skip-link" href="#constructor">
@@ -59,17 +95,70 @@ export function TariffsPage() {
         </div>
       </header>
       <main id="top" className="container">
+        <div
+          className="version-switch"
+          role="group"
+          aria-label="Версия тарифов"
+          style={{ '--version-index': isNew ? 0 : 1 }}
+        >
+          <button
+            aria-pressed={isNew}
+            onClick={() => {
+              setVersion('new');
+              setRequest(null);
+            }}
+          >
+            Вариант 2 · Простой старт
+          </button>
+          <button
+            aria-pressed={!isNew}
+            onClick={() => {
+              setVersion('archive');
+              setRequest(null);
+            }}
+          >
+            Вариант 1 · Архив
+          </button>
+        </div>
         <section className="hero" aria-labelledby="tariffs-title">
           <h1 id="tariffs-title">
-            Ваша практика.
+            {isNew ? 'Сначала попробуйте.' : 'Ваша практика.'}
             <br />
-            <span>Ваша подписка.</span>
+            <span>{isNew ? 'Потом решайте.' : 'Ваша подписка.'}</span>
           </h1>
           <p>
-            Больше внимания пациентам. Меньше рутины.
-            <br className="desktop-break" /> Соберите VIVI под себя — и
-            развивайтесь в своём ритме.
+            {isNew ? (
+              <>
+                14 дней бесплатного доступа к платформе.
+                <br />
+                Поработайте с пациентами и командой, затем выберите подписку.
+              </>
+            ) : (
+              <>
+                Больше внимания пациентам. Меньше рутины.
+                <br className="desktop-break" /> Соберите VIVI под себя — и
+                развивайтесь в своём ритме.
+              </>
+            )}
           </p>
+          {isNew && (
+            <div className="trial-intro">
+              <a
+                className="primary trial-cta"
+                href="#"
+                onClick={(event) => event.preventDefault()}
+              >
+                Попробовать бесплатно
+              </a>
+              <p>
+                <Icon name="storage" size={16} />
+                Ваши данные можно скачать — даже если решите не продолжать.
+              </p>
+              <a className="trial-pricing-link" href="#constructor">
+                Посмотреть тарифы после пробного периода
+              </a>
+            </div>
+          )}
           <div className="hero-benefits">
             <span>
               <Icon name="check" size={16} />
@@ -93,23 +182,41 @@ export function TariffsPage() {
           <div className="constructor-intro">
             <div>
               <span className="eyebrow">НИЧЕГО ЛИШНЕГО</span>
-              <h2 id="constructor-title">Соберите свою подписку</h2>
+              <h2 id="constructor-title">
+                {isNew ? 'Два тарифа. Всё понятно.' : 'Соберите свою подписку'}
+              </h2>
             </div>
             <a className="mobile-jump" href="#subscription">
               Посмотреть расчёт
             </a>
             <p className="muted">
-              Начните с основы.
-              <br />
-              Остальное — под вашу практику.
+              {isNew ? (
+                <>
+                  Самостоятельно или с командой.
+                  <br />
+                  Оплата — после 14 бесплатных дней.
+                </>
+              ) : (
+                <>
+                  Начните с основы.
+                  <br />
+                  Остальное — под вашу практику.
+                </>
+              )}
             </p>
           </div>
           <div className="pricing-layout">
-            <SubscriptionConfigurator state={state} dispatch={dispatch} />
+            {isNew ? (
+              <PlanSelector state={planState} dispatch={planDispatch} />
+            ) : (
+              <SubscriptionConfigurator state={state} dispatch={dispatch} />
+            )}
             <SubscriptionSummary
-              state={state}
+              state={activeState}
               total={total}
-              dispatch={dispatch}
+              dispatch={activeDispatch}
+              requiresDirection={!isNew}
+              afterTrial={isNew}
               onRequest={setRequest}
             />
           </div>
@@ -121,7 +228,7 @@ export function TariffsPage() {
             <p className="muted">Несколько деталей о подписке.</p>
           </div>
           <div className="faq-list">
-            {questions.map(([question, answer]) => (
+            {(isNew ? newQuestions : questions).map(([question, answer]) => (
               <details key={question}>
                 <summary>
                   {question}
@@ -144,7 +251,8 @@ export function TariffsPage() {
         request={request}
         onClose={() => setRequest(null)}
         total={total}
-        months={state.months}
+        months={activeState.months}
+        afterTrial={isNew}
       />
     </>
   );

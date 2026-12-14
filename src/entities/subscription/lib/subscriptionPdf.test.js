@@ -1,3 +1,4 @@
+import { calculatePlan } from '../model/plans';
 import { describe, expect, it } from 'vitest';
 import { calculateSubscription } from '../model/calculate';
 import { createSubscriptionDocument } from './subscriptionPdf';
@@ -50,4 +51,13 @@ describe('Содержимое PDF подписки', () => {
     expect(text).toContain('76 800 ₽');
     expect(text).toContain('255 100 ₽');
   });
+});
+
+it('указывает в PDF новой модели бесплатный период и последующую стоимость', () => {
+  const total = calculatePlan({ plan: 'team', extra: 2, months: 1 });
+  const text = documentText(createSubscriptionDocument(total, 1));
+  expect(text).toContain('14 дней бесплатно');
+  expect(text).toContain('После пробного периода');
+  expect(text).toContain('10 900 ₽');
+  expect(text).not.toContain('К оплате');
 });
